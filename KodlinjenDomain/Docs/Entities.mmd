@@ -1,0 +1,190 @@
+erDiagram
+    %% User and Authentication
+    User ||--o| Verification : "has"
+    User ||--o{ SocialMediaAccount : "owns"
+    User ||--o{ UserRelationship : "guardian_of"
+    User ||--o{ UserRelationship : "child_of"
+    User ||--o{ VerificationLink : "creates"
+    User ||--o{ VerificationLink : "verifies_through"
+    User ||--o{ Report : "submits"
+    User ||--o{ Report : "is_reported"
+    User ||--o{ Notification : "receives"
+    User ||--o{ Flag : "is_flagged"
+    User ||--o{ AuditLog : "performed_action"
+    
+    %% Platform relationships
+    Platform ||--o{ SocialMediaAccount : "contains"
+    Platform ||--o{ VerificationLink : "targets"
+    Platform ||--o{ UnverifiedAccountTracker : "tracks_on"
+    
+    %% SocialMediaAccount relationships
+    SocialMediaAccount ||--o{ VerificationLink : "results_from"
+    SocialMediaAccount ||--o{ VerificationLink : "is_targeted_by"
+    SocialMediaAccount ||--o{ Flag : "is_flagged"
+    SocialMediaAccount ||--o{ Report : "is_reported"
+    
+    %% Administrator relationships
+    Administrator ||--o{ Report : "reviews"
+    Administrator ||--o{ Flag : "creates"
+    Administrator ||--o{ AuditLog : "performed_action"
+    
+    %% Report relationships
+    Report ||--o{ Flag : "generates"
+    Report ||--o{ Notification : "triggers"
+    
+    %% Flag relationships
+    Flag }o--|| UnverifiedAccountTracker : "flags"
+    Flag ||--o{ Notification : "triggers"
+    
+    %% VerificationLink relationships
+    VerificationLink ||--o{ Notification : "generates"
+    
+    User {
+        guid Id PK
+        string DisplayName
+        datetime DateOfBirth "nullable"
+        datetime CreatedAt
+        enum AccountStatus
+        enum UserType
+    }
+    
+    Verification {
+        guid Id PK
+        guid UserId FK
+        enum VerificationType
+        string VerificationIdentifierHash
+        datetime VerifiedAt
+        datetime ExpiresAt "nullable"
+        bool IsVerified
+    }
+    
+    UserRelationship {
+        guid Id PK
+        guid GuardianUserId FK
+        guid ChildUserId FK
+        enum RelationshipType
+        datetime CreatedAt
+        datetime DisconnectedAt "nullable"
+        bool IsActive
+    }
+    
+    Platform {
+        guid Id PK
+        string Name
+        string IconUrl
+        bool IsActive
+        datetime CreatedAt
+    }
+    
+    SocialMediaAccount {
+        guid Id PK
+        guid UserId FK
+        guid PlatformId FK
+        string Username
+        string ProfileUrl
+        datetime RegisteredAt
+        bool IsPrimary
+        enum AccountVisibility
+    }
+    
+    VerificationLink {
+        guid Id PK
+        guid CreatedByUserId FK
+        guid VerifiedByUserId FK "nullable"
+        guid TargetPlatformId FK
+        guid ResultingSocialMediaAccountId FK "nullable"
+        string LinkToken
+        string TargetUsername
+        datetime CreatedAt
+        datetime ExpiresAt "nullable"
+        datetime FirstViewedAt "nullable"
+        datetime VerifiedAt "nullable"
+        enum LinkStatus
+    }
+    
+    Report {
+        guid Id PK
+        guid ReportedByUserId FK
+        guid ReportedUserId FK "nullable"
+        guid ReportedSocialMediaAccountId FK "nullable"
+        guid ReviewedByAdminId FK "nullable"
+        enum ReportType
+        string Description
+        string Evidence
+        datetime CreatedAt
+        enum ReportStatus
+        enum ReportSeverity
+        datetime ReviewedAt "nullable"
+        string AdminNotes
+        string AdminAction
+        bool IsPoliceReportFiled
+        string PoliceReportReference
+        datetime PoliceReportFiledAt "nullable"
+    }
+    
+    Flag {
+        guid Id PK
+        guid UserId FK "nullable"
+        guid SocialMediaAccountId FK "nullable"
+        guid UnverifiedAccountTrackerId FK "nullable"
+        guid CreatedByAdminId FK "nullable"
+        guid RelatedReportId FK "nullable"
+        enum FlagType
+        enum FlagSeverity
+        string Reason
+        string SystemData
+        datetime CreatedAt
+        bool IsActive
+        datetime ResolvedAt "nullable"
+        enum FlagVisibility
+        enum FlagSource
+    }
+    
+    UnverifiedAccountTracker {
+        guid Id PK
+        guid PlatformId FK
+        string Username
+        int LinkCount
+        datetime FirstLinkCreatedAt
+        datetime LastLinkCreatedAt
+        bool IsFlagged
+        datetime FlaggedAt "nullable"
+    }
+    
+    Administrator {
+        guid Id PK
+        string Username
+        string Email
+        enum AdminRole
+        datetime CreatedAt
+        bool IsActive
+        datetime LastLoginAt "nullable"
+    }
+    
+    AuditLog {
+        guid Id PK
+        guid UserId FK "nullable"
+        guid AdminId FK "nullable"
+        enum AuditAction
+        string EntityType
+        guid EntityId "nullable"
+        string Details
+        string IpAddress
+        string UserAgent
+        datetime Timestamp
+    }
+    
+    Notification {
+        guid Id PK
+        guid UserId FK
+        guid RelatedVerificationLinkId FK "nullable"
+        guid RelatedReportId FK "nullable"
+        guid RelatedFlagId FK "nullable"
+        enum NotificationType
+        string Title
+        string Message
+        datetime CreatedAt
+        datetime ReadAt "nullable"
+        bool IsRead
+        enum NotificationPriority
+    }

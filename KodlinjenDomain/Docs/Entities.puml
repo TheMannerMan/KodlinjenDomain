@@ -1,0 +1,233 @@
+@startuml Kodlinjen Domain Entities
+
+!define primary_key(x) <b><color:#b8861b><&key></color> x</b>
+!define foreign_key(x) <color:#aaaaaa><&key></color> x
+!define column(x) <color:#efefef><&media-record></color> x
+!define table(x) entity x << (T, white) >>
+
+' Color scheme
+skinparam class {
+    BackgroundColor<<User>> LightBlue
+    BackgroundColor<<Admin>> LightCoral
+    BackgroundColor<<SocialMedia>> LightGreen
+    BackgroundColor<<Security>> LightYellow
+    BackgroundColor<<System>> LightGray
+}
+
+' User and Authentication
+entity "User" as User <<User>> {
+    primary_key(Id : Guid)
+    --
+    column(DisplayName : string)
+    column(DateOfBirth : DateTime?)
+    column(CreatedAt : DateTime)
+    column(Status : AccountStatus)
+    column(Type : UserType)
+}
+
+entity "Verification" as Verification <<User>> {
+    primary_key(Id : Guid)
+    --
+    foreign_key(UserId : Guid)
+    column(Type : VerificationType)
+    column(VerificationIdentifierHash : string)
+    column(VerifiedAt : DateTime)
+    column(ExpiresAt : DateTime?)
+    column(IsVerified : bool)
+}
+
+entity "UserRelationship" as UserRelationship <<User>> {
+    primary_key(Id : Guid)
+    --
+    foreign_key(GuardianUserId : Guid)
+    foreign_key(ChildUserId : Guid)
+    column(Type : RelationshipType)
+    column(CreatedAt : DateTime)
+    column(DisconnectedAt : DateTime?)
+    column(IsActive : bool)
+}
+
+' Social Media
+entity "Platform" as Platform <<SocialMedia>> {
+    primary_key(Id : Guid)
+    --
+    column(Name : string)
+    column(IconUrl : string)
+    column(IsActive : bool)
+    column(CreatedAt : DateTime)
+}
+
+entity "SocialMediaAccount" as SocialMediaAccount <<SocialMedia>> {
+    primary_key(Id : Guid)
+    --
+    foreign_key(UserId : Guid)
+    foreign_key(PlatformId : Guid)
+    column(Username : string)
+    column(ProfileUrl : string)
+    column(RegisteredAt : DateTime)
+    column(IsPrimary : bool)
+    column(Visibility : AccountVisibility)
+}
+
+entity "VerificationLink" as VerificationLink <<SocialMedia>> {
+    primary_key(Id : Guid)
+    --
+    foreign_key(CreatedByUserId : Guid)
+    foreign_key(VerifiedByUserId : Guid?)
+    foreign_key(TargetPlatformId : Guid)
+    foreign_key(ResultingSocialMediaAccountId : Guid?)
+    column(LinkToken : string)
+    column(TargetUsername : string)
+    column(CreatedAt : DateTime)
+    column(ExpiresAt : DateTime?)
+    column(FirstViewedAt : DateTime?)
+    column(VerifiedAt : DateTime?)
+    column(Status : LinkStatus)
+}
+
+' Security and Moderation
+entity "Report" as Report <<Security>> {
+    primary_key(Id : Guid)
+    --
+    foreign_key(ReportedByUserId : Guid)
+    foreign_key(ReportedUserId : Guid?)
+    foreign_key(ReportedSocialMediaAccountId : Guid?)
+    foreign_key(ReviewedByAdminId : Guid?)
+    column(Type : ReportType)
+    column(Description : string)
+    column(Evidence : string)
+    column(CreatedAt : DateTime)
+    column(Status : ReportStatus)
+    column(Severity : ReportSeverity)
+    column(ReviewedAt : DateTime?)
+    column(AdminNotes : string)
+    column(AdminAction : string)
+    column(IsPoliceReportFiled : bool)
+    column(PoliceReportReference : string)
+    column(PoliceReportFiledAt : DateTime?)
+}
+
+entity "Flag" as Flag <<Security>> {
+    primary_key(Id : Guid)
+    --
+    foreign_key(UserId : Guid?)
+    foreign_key(SocialMediaAccountId : Guid?)
+    foreign_key(UnverifiedAccountTrackerId : Guid?)
+    foreign_key(CreatedByAdminId : Guid?)
+    foreign_key(RelatedReportId : Guid?)
+    column(Type : FlagType)
+    column(Severity : FlagSeverity)
+    column(Reason : string)
+    column(SystemData : string)
+    column(CreatedAt : DateTime)
+    column(IsActive : bool)
+    column(ResolvedAt : DateTime?)
+    column(Visibility : FlagVisibility)
+    column(Source : FlagSource)
+}
+
+entity "UnverifiedAccountTracker" as UnverifiedAccountTracker <<Security>> {
+    primary_key(Id : Guid)
+    --
+    foreign_key(PlatformId : Guid)
+    column(Username : string)
+    column(LinkCount : int)
+    column(FirstLinkCreatedAt : DateTime)
+    column(LastLinkCreatedAt : DateTime)
+    column(IsFlagged : bool)
+    column(FlaggedAt : DateTime?)
+}
+
+' Administration
+entity "Administrator" as Administrator <<Admin>> {
+    primary_key(Id : Guid)
+    --
+    column(Username : string)
+    column(Email : string)
+    column(Role : AdminRole)
+    column(CreatedAt : DateTime)
+    column(IsActive : bool)
+    column(LastLoginAt : DateTime?)
+}
+
+entity "AuditLog" as AuditLog <<System>> {
+    primary_key(Id : Guid)
+    --
+    foreign_key(UserId : Guid?)
+    foreign_key(AdminId : Guid?)
+    column(Action : AuditAction)
+    column(EntityType : string)
+    column(EntityId : Guid?)
+    column(Details : string)
+    column(IpAddress : string)
+    column(UserAgent : string)
+    column(Timestamp : DateTime)
+}
+
+' Notifications
+entity "Notification" as Notification <<System>> {
+    primary_key(Id : Guid)
+    --
+    foreign_key(UserId : Guid)
+    foreign_key(RelatedVerificationLinkId : Guid?)
+    foreign_key(RelatedReportId : Guid?)
+    foreign_key(RelatedFlagId : Guid?)
+    column(Type : NotificationType)
+    column(Title : string)
+    column(Message : string)
+    column(CreatedAt : DateTime)
+    column(ReadAt : DateTime?)
+    column(IsRead : bool)
+    column(Priority : NotificationPriority)
+}
+
+' Relationships
+
+' User relationships
+User ||--o| Verification : "has"
+User ||--o{ SocialMediaAccount : "owns"
+User ||--o{ UserRelationship : "guardian of"
+User ||--o{ UserRelationship : "child of"
+User ||--o{ VerificationLink : "creates"
+User ||--o{ VerificationLink : "verifies through"
+User ||--o{ Report : "submits"
+User ||--o{ Report : "is reported"
+User ||--o{ Notification : "receives"
+User ||--o{ Flag : "is flagged"
+
+' Platform relationships
+Platform ||--o{ SocialMediaAccount : "contains"
+Platform ||--o{ VerificationLink : "targets"
+Platform ||--o{ UnverifiedAccountTracker : "tracks on"
+
+' SocialMediaAccount relationships
+SocialMediaAccount ||--o{ VerificationLink : "results from"
+SocialMediaAccount ||--o{ VerificationLink : "is targeted by"
+SocialMediaAccount ||--o{ Flag : "is flagged"
+SocialMediaAccount ||--o{ Report : "is reported"
+
+' Administrator relationships
+Administrator ||--o{ Report : "reviews"
+Administrator ||--o{ Flag : "creates"
+Administrator ||--o{ AuditLog : "performs"
+
+' Report relationships
+Report ||--o{ Flag : "generates"
+Report ||--o{ Notification : "triggers"
+
+' Flag relationships
+Flag }o--|| UnverifiedAccountTracker : "flags"
+
+' VerificationLink relationships
+VerificationLink ||--o{ Notification : "generates"
+
+' Notification relationships
+Notification }o--|| VerificationLink : "about"
+Notification }o--|| Report : "about"
+Notification }o--|| Flag : "about"
+
+' AuditLog relationships
+AuditLog }o--|| User : "performed by"
+AuditLog }o--|| Administrator : "performed by"
+
+@enduml
